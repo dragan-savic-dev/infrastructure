@@ -1,0 +1,9 @@
+project: savic-service
+
+environments:
+  production:
+    enabled: true
+    type: remote
+
+providers:
+  - cloudflare

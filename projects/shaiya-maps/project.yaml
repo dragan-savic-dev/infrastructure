@@ -1,0 +1,17 @@
+project: shaiya-maps
+
+environments:
+  dev:
+    enabled: true
+    type: local
+  staging:
+    enabled: true
+    type: remote
+  production:
+    enabled: true
+    type: remote
+
+providers:
+  - cloudflare
+  - neon
+  - github
