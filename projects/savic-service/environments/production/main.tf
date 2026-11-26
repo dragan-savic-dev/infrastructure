@@ -3,6 +3,20 @@ locals {
   zone_id    = "0d5fd37d001cad3d7c3bb64a94b80f65"
 }
 
+# DNS zone. Aruba email records in this zone are intentionally left unmanaged.
+import {
+  to = cloudflare_zone.savicservice
+  id = "0d5fd37d001cad3d7c3bb64a94b80f65"
+}
+
+resource "cloudflare_zone" "savicservice" {
+  account = {
+    id = local.account_id
+  }
+  name = "savicservice.it"
+  type = "full"
+}
+
 # Worker custom domains (site). Worker script + bindings are managed by the app
 # repo (wrangler). Aruba email DNS is intentionally left unmanaged.
 
