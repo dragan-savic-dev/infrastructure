@@ -20,7 +20,7 @@ resource "cloudflare_workers_custom_domain" "apex" {
 
 import {
   to = cloudflare_workers_custom_domain.www
-  id = "3165766ba4fab384d399fbd8c096f77f/d842dedf83e83be5e32af26e0e9f852d1137661"
+  id = "3165766ba4fab384d399fbd8c096f77f/d842dedf83e83be5e32af26e0e9f852d11137661"
 }
 
 resource "cloudflare_workers_custom_domain" "www" {
