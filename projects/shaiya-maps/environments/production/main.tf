@@ -188,7 +188,13 @@ resource "cloudflare_ruleset" "cache" {
 }
 
 # Smart Tiered Cache (Free): one upper tier near the R2 bucket, fewer R2 reads.
-# Already on; declared so a rebuild turns it back on.
+# Already on: imported (creating it fails, "zone setting already exists");
+# declared so a rebuild turns it back on.
+import {
+  to = cloudflare_tiered_cache.smart
+  id = local.zone_id
+}
+
 resource "cloudflare_tiered_cache" "smart" {
   zone_id = local.zone_id
   value   = "on"
