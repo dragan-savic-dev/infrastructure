@@ -101,17 +101,24 @@ Se la zona viene ricreata, controlla che i nameserver del dominio siano quelli a
 
 ## Staging: copia del DB di produzione
 
-Dopo il primo apply di staging (`--clean` sostituisce le tabelle create dalle migrazioni del
-primo deploy). Poi "Pubblica" o un push su `staging` rifà il sito con i dati.
-Serve Docker. `PROD_DATABASE_URL` (attivo) è nel `.env` del
-repo `shaiya-maps`; `STAGING_DATABASE_URL` è la connection string **diretta** (senza
-`-pooler`) del progetto `Shaiya Maps Staging` dalla console Neon. Sessioni e token di login
-non vengono copiati; il link `peer` dello standby viene tolto.
+Prima del primo deploy del sito di staging: con il DB vuoto `next build` (static export) fallisce,
+"missing generateStaticParams()". Rifarla riallinea staging a prod. Poi "Pubblica" o un push su
+`staging` rifà il sito con i dati.
+Serve Docker. `PROD_DATABASE_URL` (attivo) e `STAGING_DATABASE_URL` (progetto
+`Shaiya Maps Staging`, console Neon) sono nel `.env` del repo `shaiya-maps`; per staging la
+connection string **diretta** (senza `-pooler`).
+
+Schema e dati, non solo dati: parte dello schema di prod è arrivata con `db:push`, non con le
+migrazioni. Solo gli schemi `public` e `drizzle`: il server `peer` dello standby e le sue
+credenziali restano fuori. Sessioni e token di login non vengono copiati. Una transazione:
+se fallisce, staging resta com'era.
 
 ```sh
-docker run --rm -e SRC="$PROD_DATABASE_URL" -e DST="$STAGING_DATABASE_URL" postgres:18-alpine sh -c '
-  pg_dump "$SRC" -Fc --no-owner --no-privileges \
-    --exclude-table-data=auth_session --exclude-table-data=auth_verification \
-  | pg_restore -d "$DST" --no-owner --no-privileges --clean --if-exists &&
-  psql "$DST" -c "drop server if exists peer cascade"'
+docker run --rm -i -e SRC="$PROD_DATABASE_URL" -e DST="$STAGING_DATABASE_URL" postgres:18-alpine sh <<'EOF'
+set -e
+pg_dump "$SRC" -Fc -n public -n drizzle --no-owner --no-privileges \
+  --exclude-table-data=auth_session --exclude-table-data=auth_verification -f /tmp/db.dump
+{ echo 'drop schema if exists public cascade; drop schema if exists drizzle cascade;'
+  pg_restore -f - --no-owner --no-privileges /tmp/db.dump; } | psql "$DST" -q -v ON_ERROR_STOP=1 -1 -f -
+EOF
 ```
