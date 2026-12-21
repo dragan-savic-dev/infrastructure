@@ -2,22 +2,50 @@
 
 Spacelift esegue plan/apply e gestisce **state** e **secrets** per questa
 piattaforma. Free tier: 2 utenti, 1 public worker, OpenTofu supportato.
+Account: `dragansavic.app.spacelift.io`.
 
 Non c'è `backend` negli ambienti: lo state lo gestisce Spacelift.
-Non c'è workflow GitHub Actions: i run li fa Spacelift via integrazione VCS.
+Non c'è workflow GitHub Actions per l'infra: i run li fa Spacelift via integrazione VCS.
 
-## Setup (una volta)
+## Organizzazione
 
-1. Account Spacelift free → collega l'account GitHub e il repo `infrastructure`.
-2. **Context** `cloudflare`
-   - env var **secret** `CLOUDFLARE_API_TOKEN`
-   - (in futuro, altri provider: `NEON_API_KEY`, `GITHUB_TOKEN`, ecc.)
-3. **Stack** `savic-service-production`
-   - Repository: `infrastructure`, branch `main`
-   - Project root: `projects/savic-service/environments/production`
-   - Backend/vendor: OpenTofu
-   - Attach context: `cloudflare`
-   - Apply: manuale (approvazione), non auto-deploy
+Uno **space per progetto** (figlio di `root`, eredita). Un context si aggancia da solo
+agli stack che hanno la sua label (`autoattach:<label>` sul context, `<label>` sullo stack).
+
+| Space | Context | Label | Contenuto |
+| --- | --- | --- | --- |
+| `root` | `github` | `autoattach:github` | `GITHUB_TOKEN` (PAT `infrastructure`: Actions e Secrets RW su `shaiya-maps`, `shaiya-maps-app`), `GITHUB_OWNER` |
+| `savic-service` | `savic-service-cloudflare` | (attaccato allo stack) | `CLOUDFLARE_API_TOKEN` (token `spacelift-savic-service`) |
+| `shaiya-maps` | `shaiya-maps-cloudflare` | `autoattach:shaiya-maps` | `CLOUDFLARE_API_TOKEN` (account token `spacelift-shaiya-maps`) |
+| `shaiya-maps` | `shaiya-maps-neon` | `autoattach:shaiya-maps` | `NEON_API_KEY` (org key `spacelift-infrastructure`) |
+| `shaiya-maps` | `shaiya-maps` | `autoattach:shaiya-maps` | `TF_VAR_GITHUB_PUBLISH_TOKEN` (PAT `shaiya-maps-publish`: Actions RW su `shaiya-maps`) |
+
+In `root` solo ciò che è davvero condiviso. Nomi di token e context col nome del progetto.
+Env var sempre MAIUSCOLE, anche dopo `TF_VAR_` (le `variable` sono dichiarate maiuscole).
+Ciò che OpenTofu può generare (token di deploy, chiavi R2, connection string, secrets di
+staging) non va nei context.
+
+Opzionale, solo se serve sostituire un secret di produzione che hanno solo i Worker:
+context `shaiya-maps-production` nello space `shaiya-maps`, attaccato allo stack
+`shaiya-maps-production`, con `TF_VAR_BETTER_AUTH_SECRET`, `TF_VAR_ANALYTICS_SALT`,
+`TF_VAR_FCM_SERVICE_ACCOUNT`, `TF_VAR_SENTRY_DSN`, `TF_VAR_SENTRY_AUTH_TOKEN`.
+
+## Stack
+
+Tutti: repo `dragan-savic-dev/infrastructure`, branch `main`, OpenTofu 1.13, apply manuale
+(niente autodeploy), protect from deletion.
+
+| Stack | Space | Label | Project root |
+| --- | --- | --- | --- |
+| `savic-service-production` | `savic-service` | `savic-service` | `projects/savic-service/environments/production` |
+| `shaiya-maps-production` | `shaiya-maps` | `shaiya-maps`, `github` | `projects/shaiya-maps/environments/production` |
+| `shaiya-maps-staging` | `shaiya-maps` | `shaiya-maps`, `github` | `projects/shaiya-maps/environments/staging` |
+
+Token `spacelift-shaiya-maps` (account token, senza scadenza): account intero Workers
+Scripts, Workers R2 Storage, D1, Account API Tokens, Email Sending (Edit), Account Settings
+(Read); zona `shaiyamaps.com` Zone, DNS, Zone Settings, Zone WAF, Cache Settings, SSL,
+Workers Routes (Edit). Account API Tokens serve a creare i token di deploy per ambiente.
+Un permesso mancante esce come errore 403 nel plan.
 
 ## Flusso
 
@@ -41,6 +69,7 @@ Gli ID (non segreti) finiscono poi negli `import {}` dei file HCL.
 
 ## Secrets
 
-Vivono solo in Spacelift (Context o env var dello stack), mai nel repo.
-Cambiano i requisiti rispetto al setup precedente: niente più bucket/token R2,
-niente GitHub Secrets. Unico segreto iniziale: `CLOUDFLARE_API_TOKEN`.
+Vivono in Spacelift (context o env var dello stack), mai nel repo. Niente bucket/token R2
+per lo state. GitHub riceve secrets solo da OpenTofu (secrets di repo `STAGING_*` /
+`PRODUCTION_*` dei repo app, per il deploy): mai scritti a mano in GitHub. Niente
+environment GitHub: su repo privati richiedono GitHub Pro.

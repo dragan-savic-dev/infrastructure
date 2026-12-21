@@ -21,8 +21,11 @@ Piattaforma OpenTofu per progetti personali. Provider: Cloudflare, Neon, GitHub
   2 utenti, 1 public worker). Override consapevole dell'esclusione nel piano Notion.
 - **Niente blocco `backend`** negli ambienti: lo state lo gestisce Spacelift.
 - **Niente GitHub Actions** per l'infra: i run partono da Spacelift via VCS.
-- Secrets solo in Spacelift (Context/stack env), mai nel repo. Niente state R2,
-  niente GitHub Secrets. Dettagli: `docs/spacelift.md`.
+- Secrets solo in Spacelift (Context/stack env), mai nel repo. Niente state R2.
+  GitHub Secrets solo scritti da OpenTofu (secrets di deploy dei repo app,
+  prefisso `STAGING_`/`PRODUCTION_`), mai a mano. Dettagli: `docs/spacelift.md`.
+- **Deploy dei repo app**: OpenTofu crea token e secrets di deploy; il workflow
+  `deploy.yml` del repo app builda e deploya (`deploy.tf` di ogni ambiente).
 
 ## Convenzioni
 
@@ -42,7 +45,6 @@ gestisce solo gli ambienti remoti dichiarati in `project.yaml`.
 
 ## ShaiyaMaps
 
-Primo progetto reale. Ambienti: STAGING (da progettare, nuovo) + PRODUCTION
-(esistente, da importare). Risorse note: Workers, R2, DNS zona `shaiyamaps.com`,
-Neon `shaiyamaps-db`/Hyperdrive, Cloudflare Email. ID reali da inventariare prima
-di scrivere HCL.
+Primo progetto reale. PRODUCTION importato, STAGING nuovo (`staging.shaiyamaps.com`).
+Inventario, cosa resta fuori da OpenTofu, multi-DB Neon e ordine di rebuild:
+`projects/shaiya-maps/README.md`.
