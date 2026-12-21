@@ -21,6 +21,7 @@ Tre pezzi, un solo progetto:
 | Neon | 2 progetti Free (attivo + standby) | progetto `Shaiya Maps Staging` |
 | Deploy (`deploy.tf`): token Cloudflare, variables e secrets GitHub | `PRODUCTION_*` ← `main` | `STAGING_*` ← `staging` |
 | Noindex studio + staging (zone rule `response_headers`) | ✓ (anche gli host staging) | — |
+| CI app `shaiya-maps-app` (`app.tf`): token OTA, variables e secrets di repo | ✓ (entrambi i canali OTA) | — |
 
 ## Deploy di sito e backoffice
 
@@ -49,11 +50,21 @@ Secrets di produzione che hanno solo i Worker (`BETTER_AUTH_SECRET`, `ANALYTICS_
 Per sostituirne uno, mettilo nel context Spacelift `shaiya-maps-production`. Staging genera i
 suoi (`random_password`) e non ha FCM né Sentry.
 
+## CI dell'app (`shaiya-maps-app`)
+
+`production/app.tf` scrive i secrets e le variables di repo usati da `staging.yml` e
+`production.yml` (senza prefisso: un solo bucket OTA per i due canali): `CLOUDFLARE_API_TOKEN`
+(token `shaiya-maps-app-ota`, solo R2), `CLOUDFLARE_ACCOUNT_ID`, `OTA_BUCKET`, `PLAY_AUTO_SUBMIT`.
+`EXPO_TOKEN` e `OTA_PRIVATE_KEY` li ha solo l'utente: con `TF_VAR_<NOME>` vuota il repo tiene il
+suo, per gestirli qui mettili nel context Spacelift `shaiya-maps-production`. La chiave OTA non
+si cambia mai (il suo `cert.pem` è in ogni app installata). Quello che finisce nel binario
+(host App Links, URL di `ota.json`) lo valuta EAS sui suoi server: resta nel repo app.
+
 ## Cosa resta fuori (e dove vive)
 
 - **Codice, cron, observability dei Worker**: `wrangler*.jsonc` nel repo app (nomi, binding
   e vars invece da `deploy.tf`).
-  App: `npm run ota:deploy` e i workflow del repo `shaiya-maps-app`.
+  App: `npm run ota:deploy` (Worker OTA; il suo hostname è in `main.tf`).
 - **Schema**: Drizzle (`npm run db:migrate`) su ogni progetto Neon; D1 da `src/edge/d1-schema.sql`.
 - **Dati** (righe Neon/D1, file R2): backup, non infrastruttura.
 - **Expo/EAS, Play Console, Firebase (FCM), Zoho Mail, Sentry, Umami**: config già nei repo
