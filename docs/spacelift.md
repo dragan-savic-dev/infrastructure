@@ -25,9 +25,11 @@ Env var sempre MAIUSCOLE, anche dopo `TF_VAR_` (le `variable` sono dichiarate ma
 Ciò che OpenTofu può generare (token di deploy, chiavi R2, connection string, secrets di
 staging) non va nei context.
 
-Opzionale, solo se serve sostituire un secret di produzione che hanno solo i Worker:
-context `shaiya-maps-production` nello space `shaiya-maps`, attaccato allo stack
-`shaiya-maps-production`, con `TF_VAR_BETTER_AUTH_SECRET`, `TF_VAR_ANALYTICS_SALT`,
+Solo produzione (non staging): context `shaiya-maps-production` nello space `shaiya-maps`,
+attaccato a mano allo stack `shaiya-maps-production`. CI dell'app (`app.tf`):
+`TF_VAR_EXPO_TOKEN` (token Expo `shaiya-maps-app-ci`), `TF_VAR_OTA_PRIVATE_KEY_BASE64`. Solo
+se serve sostituire un secret di produzione che hanno solo i Worker:
+`TF_VAR_BETTER_AUTH_SECRET`, `TF_VAR_ANALYTICS_SALT`,
 `TF_VAR_FCM_SERVICE_ACCOUNT`, `TF_VAR_SENTRY_DSN`, `TF_VAR_SENTRY_AUTH_TOKEN`.
 
 ## Stack

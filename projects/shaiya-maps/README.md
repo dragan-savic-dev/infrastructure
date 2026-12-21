@@ -55,8 +55,9 @@ suoi (`random_password`) e non ha FCM né Sentry.
 `production/app.tf` scrive i secrets e le variables di repo usati da `staging.yml` e
 `production.yml` (senza prefisso: un solo bucket OTA per i due canali): `CLOUDFLARE_API_TOKEN`
 (token `shaiya-maps-app-ota`, solo R2), `CLOUDFLARE_ACCOUNT_ID`, `OTA_BUCKET`, `PLAY_AUTO_SUBMIT`.
-`EXPO_TOKEN` e `OTA_PRIVATE_KEY` li ha solo l'utente: con `TF_VAR_<NOME>` vuota il repo tiene il
-suo, per gestirli qui mettili nel context Spacelift `shaiya-maps-production`. La chiave OTA non
+`EXPO_TOKEN` e `OTA_PRIVATE_KEY` li ha solo l'utente: `TF_VAR_EXPO_TOKEN` e
+`TF_VAR_OTA_PRIVATE_KEY_BASE64` (base64 del PEM: una variabile Spacelift è una riga sola) nel
+context `shaiya-maps-production`; vuote, il repo tiene i suoi. La chiave OTA non
 si cambia mai (il suo `cert.pem` è in ogni app installata). Quello che finisce nel binario
 (host App Links, URL di `ota.json`) lo valuta EAS sui suoi server: resta nel repo app.
 

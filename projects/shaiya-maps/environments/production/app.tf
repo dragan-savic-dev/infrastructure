@@ -16,8 +16,9 @@ variable "EXPO_TOKEN" {
   default     = ""
 }
 
-variable "OTA_PRIVATE_KEY" {
-  description = "PEM of the OTA code-signing key. Its certificate (cert.pem) is in every installed app: never a new key here."
+# Base64 because a Spacelift variable is one line: a PEM would lose its newlines.
+variable "OTA_PRIVATE_KEY_BASE64" {
+  description = "Base64 of the PEM of the OTA code-signing key. Its certificate (cert.pem) is in every installed app: never a new key here."
   type        = string
   sensitive   = true
   default     = ""
@@ -50,7 +51,7 @@ locals {
   app_secrets = merge(
     { CLOUDFLARE_API_TOKEN = cloudflare_account_token.app_ota.value },
     nonsensitive(var.EXPO_TOKEN != "") ? { EXPO_TOKEN = var.EXPO_TOKEN } : {},
-    nonsensitive(var.OTA_PRIVATE_KEY != "") ? { OTA_PRIVATE_KEY = var.OTA_PRIVATE_KEY } : {},
+    nonsensitive(var.OTA_PRIVATE_KEY_BASE64 != "") ? { OTA_PRIVATE_KEY = base64decode(var.OTA_PRIVATE_KEY_BASE64) } : {},
   )
 }
 
