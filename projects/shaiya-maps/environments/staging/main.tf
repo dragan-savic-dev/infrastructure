@@ -9,7 +9,7 @@
 #   studio.staging.shaiyamaps.com  backoffice -> Worker shaiya-maps-staging
 #   assets.staging.shaiyamaps.com  R2 storage
 #
-# The Workers are deployed by the app repo's deploy.yml with the names,
+# The Workers are deployed by the app repo's deploy-staging.yml with the names,
 # bindings and vars of deploy.tf, started by deploy.tf. The custom domains
 # below need them: on the first run they fail until that deploy is done; then
 # apply again. Their noindex header is a zone rule of the production stack.

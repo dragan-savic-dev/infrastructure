@@ -25,7 +25,7 @@ Piattaforma OpenTofu per progetti personali. Provider: Cloudflare, Neon, GitHub
   GitHub Secrets e Variables solo scritti da OpenTofu (deploy dei repo app,
   prefisso `STAGING_`/`PRODUCTION_`), mai a mano. Dettagli: `docs/spacelift.md`.
 - **Deploy dei repo app**: OpenTofu crea token, variables (host, nomi, binding) e secrets; il workflow
-  `deploy.yml` del repo app builda e deploya (`deploy.tf` di ogni ambiente). I repo app
+  `deploy-<env>.yml` del repo app builda e deploya (`deploy.tf` di ogni ambiente). I repo app
   non contengono host, nomi Worker o id di risorse: stanno in `main.tf` di ogni ambiente.
 
 ## Convenzioni

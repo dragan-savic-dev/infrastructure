@@ -338,7 +338,7 @@ resource "cloudflare_d1_database" "buffer" {
 # ---------------------------------------------------------------------------
 # Workers: code and crons live in the app repo (wrangler.jsonc /
 # wrangler.site.jsonc); names, bindings, vars and secrets come from deploy.tf,
-# laid over those files by its deploy.yml. Here their hostnames. A fresh
+# laid over those files by its deploy-production.yml. Here their hostnames. A fresh
 # rebuild needs the Workers deployed before these apply (see project README).
 # ---------------------------------------------------------------------------
 

@@ -29,7 +29,7 @@ usano i custom domain e `deploy.tf`. Il repo app non ne contiene nessuno.
 
 `deploy.tf` scrive nel repo `shaiya-maps` (prefisso `STAGING_`/`PRODUCTION_`; niente
 environment GitHub: su repo privati serve Pro) tutto quello che serve a
-`.github/workflows/deploy.yml`:
+`.github/workflows/deploy-<env>.yml`:
 - **variables**: account, URL pubblici (`NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_ASSETS_URL`,
   `BETTER_AUTH_URL`), bucket cache, e `WRANGLER_BACKOFFICE` / `WRANGLER_SITE`: nome Worker,
   vars, binding R2/D1, che il workflow sovrappone a `wrangler*.jsonc` (`scripts/wrangler-env.mjs`;
@@ -39,7 +39,7 @@ environment GitHub: su repo privati serve Pro) tutto quello che serve a
   workflow passa a `wrangler secret bulk`.
 
 Se cambia uno di questi valori, l'apply lancia subito il workflow (`terraform_data.deploy`).
-Un 404 lì non è errore: `deploy.yml` non è ancora su `main` (GitHub lo richiede per il
+Un 404 lì non è errore: `deploy-<env>.yml` non è ancora su `main` (GitHub lo richiede per il
 dispatch), e il push che ce lo porta fa il deploy. Il workflow parte anche a ogni push su
 `staging`/`main` e dal pulsante "Pubblica" del backoffice; un job salta finché le sue variables
 non esistono.
@@ -80,7 +80,7 @@ Lo standby (`shaiya-maps`) è fermo per quota dal 2026-12-09 e non è collegato:
 ## Rebuild da zero (o primo giro di staging)
 
 1. Spacelift: apply dello stack. Crea zona/storage/Neon/variables e secrets GitHub e lancia
-   `deploy.yml` (migrazioni, schema D1, deploy); se `deploy.yml` non è ancora su `main`, il
+   `deploy-<env>.yml` (migrazioni, schema D1, deploy); se `deploy-<env>.yml` non è ancora su `main`, il
    deploy parte col prossimo push del branch (`staging` o `main`). I custom domain dei Worker
    falliscono finché quel deploy non ha creato i Worker: atteso.
 2. Dati: restore dei backup (staging: copia di produzione, sotto).

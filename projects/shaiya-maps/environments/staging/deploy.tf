@@ -1,7 +1,7 @@
 # ---------------------------------------------------------------------------
 # Deploy of the app repo dragan-savic-dev/shaiya-maps, branch staging
 # (flow: dev, local only -> PR into staging -> PR into main).
-# Its .github/workflows/deploy.yml (job "staging") builds and deploys both
+# Its .github/workflows/deploy-staging.yml builds and deploys both
 # staging Workers with the STAGING_* repo variables and secrets written here:
 # hostnames, Worker names, bindings, secrets. The app repo holds none of them,
 # and nothing is typed by hand into GitHub or Cloudflare. A change here
@@ -11,7 +11,7 @@
 # ---------------------------------------------------------------------------
 
 variable "GITHUB_PUBLISH_TOKEN" {
-  description = "PAT shaiya-maps-publish (Actions write on shaiya-maps): the backoffice Publish button runs deploy.yml with it."
+  description = "PAT shaiya-maps-publish (Actions write on shaiya-maps): the backoffice Publish button runs deploy-staging.yml with it."
   type        = string
   sensitive   = true
 }
@@ -19,6 +19,8 @@ variable "GITHUB_PUBLISH_TOKEN" {
 locals {
   repo   = "shaiya-maps"
   branch = "staging"
+  # The app's deploy workflow of this environment (also run by its Pubblica button).
+  dispatch_url = "https://api.github.com/repos/dragan-savic-dev/${local.repo}/actions/workflows/deploy-staging.yml/dispatches"
 }
 
 data "cloudflare_account_api_token_permission_groups_list" "account" {
@@ -76,7 +78,7 @@ locals {
 
 locals {
   # WRANGLER_*: the per-environment part of the app's wrangler configs, laid
-  # over them by deploy.yml (scripts/wrangler-env.mjs) before build and deploy.
+  # over them by deploy-staging.yml (scripts/wrangler-env.mjs) before build and deploy.
   github_variables = {
     CLOUDFLARE_ACCOUNT_ID  = local.account_id
     NEXT_PUBLIC_SITE_URL   = "https://${local.hosts.site}"
@@ -86,8 +88,9 @@ locals {
     WRANGLER_BACKOFFICE = jsonencode({
       name = local.workers.backoffice
       vars = {
-        BETTER_AUTH_URL = "https://${local.hosts.studio}"
-        DEPLOY_REF      = local.branch
+        BETTER_AUTH_URL     = "https://${local.hosts.studio}"
+        DEPLOY_REF          = local.branch
+        DEPLOY_DISPATCH_URL = local.dispatch_url
         # Sender of the backoffice emails (Email Sending domain = the zone).
         EMAIL_FROM = "no-reply@${local.domain}"
       }
@@ -119,21 +122,21 @@ resource "github_actions_secret" "this" {
   value       = each.value
 }
 
-# Runs deploy.yml on staging whenever what it reads changes. GITHUB_TOKEN: the
+# Runs deploy-staging.yml on staging whenever what it reads changes. GITHUB_TOKEN: the
 # github context (Actions write on the app repos).
 resource "terraform_data" "deploy" {
   triggers_replace = [sha256(jsonencode(local.github_secrets)), local.github_variables]
   depends_on       = [github_actions_secret.this, github_actions_variable.this]
 
-  # 404: deploy.yml not dispatchable yet (it must be on the default branch,
+  # 404: deploy-staging.yml not dispatchable yet (it must be on the default branch,
   # main). Not an error: the push that brings it deploys with these values.
   provisioner "local-exec" {
     command = <<-EOT
-      code=$(curl -sS -o /dev/null -w '%%{http_code}' -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github+json' -d '{"ref":"${local.branch}"}' https://api.github.com/repos/dragan-savic-dev/${local.repo}/actions/workflows/deploy.yml/dispatches)
+      code=$(curl -sS -o /dev/null -w '%%{http_code}' -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github+json' -d '{"ref":"${local.branch}"}' ${local.dispatch_url})
       case "$code" in
-        204) echo "deploy.yml started on ${local.branch}" ;;
-        404) echo "WARNING: deploy.yml not dispatchable yet (HTTP 404): the next push to ${local.branch} deploys" ;;
-        *) echo "deploy.yml dispatch failed: HTTP $code" >&2; exit 1 ;;
+        204) echo "deploy-staging.yml started on ${local.branch}" ;;
+        404) echo "WARNING: deploy-staging.yml not dispatchable yet (HTTP 404): the next push to ${local.branch} deploys" ;;
+        *) echo "deploy-staging.yml dispatch failed: HTTP $code" >&2; exit 1 ;;
       esac
     EOT
   }
