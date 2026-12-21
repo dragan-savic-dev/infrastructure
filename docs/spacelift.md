@@ -14,7 +14,7 @@ agli stack che hanno la sua label (`autoattach:<label>` sul context, `<label>` s
 
 | Space | Context | Label | Contenuto |
 | --- | --- | --- | --- |
-| `root` | `github` | `autoattach:github` | `GITHUB_TOKEN` (PAT `infrastructure`: Actions e Secrets RW su `shaiya-maps`, `shaiya-maps-app`), `GITHUB_OWNER` |
+| `root` | `github` | `autoattach:github` | `GITHUB_TOKEN` (PAT `infrastructure`: Actions, Secrets e Variables RW su `shaiya-maps`, `shaiya-maps-app`), `GITHUB_OWNER` |
 | `savic-service` | `savic-service-cloudflare` | (attaccato allo stack) | `CLOUDFLARE_API_TOKEN` (token `spacelift-savic-service`) |
 | `shaiya-maps` | `shaiya-maps-cloudflare` | `autoattach:shaiya-maps` | `CLOUDFLARE_API_TOKEN` (account token `spacelift-shaiya-maps`) |
 | `shaiya-maps` | `shaiya-maps-neon` | `autoattach:shaiya-maps` | `NEON_API_KEY` (org key `spacelift-infrastructure`) |
@@ -70,6 +70,6 @@ Gli ID (non segreti) finiscono poi negli `import {}` dei file HCL.
 ## Secrets
 
 Vivono in Spacelift (context o env var dello stack), mai nel repo. Niente bucket/token R2
-per lo state. GitHub riceve secrets solo da OpenTofu (secrets di repo `STAGING_*` /
+per lo state. GitHub riceve secrets e variables solo da OpenTofu (di repo, `STAGING_*` /
 `PRODUCTION_*` dei repo app, per il deploy): mai scritti a mano in GitHub. Niente
 environment GitHub: su repo privati richiedono GitHub Pro.

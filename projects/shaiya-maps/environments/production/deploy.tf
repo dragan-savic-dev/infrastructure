@@ -1,11 +1,12 @@
 # ---------------------------------------------------------------------------
 # Deploy of the app repo dragan-savic-dev/shaiya-maps, branch main.
 # Its .github/workflows/deploy.yml (job "production") builds and deploys both
-# production Workers with the PRODUCTION_* repo secrets written here: nothing
-# is typed by hand into GitHub or Cloudflare. A change here (new secret,
-# rotated token, other active database) redeploys at once (terraform_data.deploy).
-# Repo secrets, not a GitHub environment: environments need GitHub Pro on a
-# private repo.
+# production Workers with the PRODUCTION_* repo variables and secrets written
+# here: hostnames, Worker names, bindings, secrets. The app repo holds none of
+# them, and nothing is typed by hand into GitHub or Cloudflare. A change here
+# (rotated token, other active database...) redeploys at once (terraform_data.deploy).
+# Repo variables/secrets, not a GitHub environment: environments need GitHub
+# Pro on a private repo.
 # ---------------------------------------------------------------------------
 
 variable "GITHUB_PUBLISH_TOKEN" {
@@ -100,6 +101,46 @@ locals {
   })
 }
 
+locals {
+  # WRANGLER_*: the per-environment part of the app's wrangler configs, laid
+  # over them by deploy.yml (scripts/wrangler-env.mjs) before build and deploy.
+  github_variables = {
+    CLOUDFLARE_ACCOUNT_ID  = local.account_id
+    NEXT_PUBLIC_SITE_URL   = "https://${local.hosts.site}"
+    NEXT_PUBLIC_ASSETS_URL = "https://${local.hosts.assets}"
+    BETTER_AUTH_URL        = "https://${local.hosts.studio}"
+    R2_CACHE_BUCKET        = cloudflare_r2_bucket.cache.name
+    # Umami Cloud site of this domain: production only, so staging visits never count.
+    NEXT_PUBLIC_UMAMI_WEBSITE_ID = "3cb0b755-dbe5-4779-bf06-424456b46bac"
+    WRANGLER_BACKOFFICE = jsonencode({
+      name = local.workers.backoffice
+      vars = {
+        BETTER_AUTH_URL = "https://${local.hosts.studio}"
+        DEPLOY_REF      = local.branch
+        # Sender of the backoffice emails (Email Sending domain = the zone).
+        EMAIL_FROM = "no-reply@${local.domain}"
+      }
+      r2_buckets = [
+        { binding = "NEXT_INC_CACHE_R2_BUCKET", bucket_name = cloudflare_r2_bucket.cache.name },
+        { binding = "STORAGE", bucket_name = cloudflare_r2_bucket.storage.name, jurisdiction = "eu" },
+      ]
+    })
+    WRANGLER_SITE = jsonencode({
+      name = local.workers.site
+      d1_databases = [
+        { binding = "HITS_DB", database_name = cloudflare_d1_database.buffer.name, database_id = cloudflare_d1_database.buffer.uuid },
+      ]
+    })
+  }
+}
+
+resource "github_actions_variable" "this" {
+  for_each      = local.github_variables
+  repository    = local.repo
+  variable_name = "PRODUCTION_${each.key}"
+  value         = each.value
+}
+
 resource "github_actions_secret" "this" {
   for_each    = local.github_secrets
   repository  = local.repo
@@ -110,10 +151,19 @@ resource "github_actions_secret" "this" {
 # Runs deploy.yml on main whenever what it reads changes. GITHUB_TOKEN: the
 # github context (Actions write on the app repos).
 resource "terraform_data" "deploy" {
-  triggers_replace = [sha256(jsonencode(local.github_secrets))]
-  depends_on       = [github_actions_secret.this]
+  triggers_replace = [sha256(jsonencode(local.github_secrets)), local.github_variables]
+  depends_on       = [github_actions_secret.this, github_actions_variable.this]
 
+  # 404: deploy.yml not on main yet. Not an error: the merge that brings it
+  # deploys with these values.
   provisioner "local-exec" {
-    command = "curl -fsS -X POST -H \"Authorization: Bearer $GITHUB_TOKEN\" -H 'Accept: application/vnd.github+json' -d '{\"ref\":\"${local.branch}\"}' https://api.github.com/repos/dragan-savic-dev/${local.repo}/actions/workflows/deploy.yml/dispatches"
+    command = <<-EOT
+      code=$(curl -sS -o /dev/null -w '%%{http_code}' -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github+json' -d '{"ref":"${local.branch}"}' https://api.github.com/repos/dragan-savic-dev/${local.repo}/actions/workflows/deploy.yml/dispatches)
+      case "$code" in
+        204) echo "deploy.yml started on ${local.branch}" ;;
+        404) echo "WARNING: deploy.yml not on ${local.branch} yet (HTTP 404): the merge that brings it deploys" ;;
+        *) echo "deploy.yml dispatch failed: HTTP $code" >&2; exit 1 ;;
+      esac
+    EOT
   }
 }

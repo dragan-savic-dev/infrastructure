@@ -19,18 +19,30 @@ Tre pezzi, un solo progetto:
 | D1 buffer impression | ✓ | `database-shaiya-buffer-staging` |
 | Custom domain Worker | `shaiyamaps.com`, `studio.` | `staging.`, `studio.staging.` |
 | Neon | 2 progetti Free (attivo + standby) | progetto `Shaiya Maps Staging` |
-| Deploy (`deploy.tf`): token Cloudflare, secrets GitHub, secrets dei Worker | `PRODUCTION_*` ← `main` | `STAGING_*` ← `dev` |
+| Deploy (`deploy.tf`): token Cloudflare, variables e secrets GitHub | `PRODUCTION_*` ← `main` | `STAGING_*` ← `dev` |
+| Noindex studio + staging (zone rule `response_headers`) | ✓ (anche gli host staging) | — |
 
 ## Deploy di sito e backoffice
 
-`deploy.tf` scrive nei secrets del repo `shaiya-maps` (prefisso `STAGING_`/`PRODUCTION_`;
-niente environment GitHub: su repo privati serve Pro) i valori segreti che servono a
-`.github/workflows/deploy.yml`: token di deploy Cloudflare (creato qui, uno per ambiente),
-URL del DB per build e migrazioni, e i secrets dei Worker come JSON (`BACKOFFICE_SECRETS`,
-`SITE_SECRETS`) che il workflow passa a `wrangler secret bulk`. Gli URL pubblici e i nomi
-dei bucket stanno nel workflow, come in `wrangler*.jsonc`.
+Host e nomi dei Worker sono `local.hosts` / `local.workers` in `main.tf` di ogni ambiente: li
+usano i custom domain e `deploy.tf`. Il repo app non ne contiene nessuno.
+
+`deploy.tf` scrive nel repo `shaiya-maps` (prefisso `STAGING_`/`PRODUCTION_`; niente
+environment GitHub: su repo privati serve Pro) tutto quello che serve a
+`.github/workflows/deploy.yml`:
+- **variables**: account, URL pubblici (`NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_ASSETS_URL`,
+  `BETTER_AUTH_URL`), bucket cache, e `WRANGLER_BACKOFFICE` / `WRANGLER_SITE`: nome Worker,
+  vars, binding R2/D1, che il workflow sovrappone a `wrangler*.jsonc` (`scripts/wrangler-env.mjs`;
+  nel repo quei file hanno solo valori di sviluppo locale);
+- **secrets**: token di deploy Cloudflare (creato qui, uno per ambiente), URL del DB per build e
+  migrazioni, e i secrets dei Worker come JSON (`BACKOFFICE_SECRETS`, `SITE_SECRETS`) che il
+  workflow passa a `wrangler secret bulk`.
+
 Se cambia uno di questi valori, l'apply lancia subito il workflow (`terraform_data.deploy`).
-Il workflow parte anche a ogni push su `dev`/`main` e dal pulsante "Pubblica" del backoffice.
+Un 404 lì non è errore: `deploy.yml` non è ancora su `main` (GitHub lo richiede per il
+dispatch), e il push che ce lo porta fa il deploy. Il workflow parte anche a ogni push su
+`dev`/`main` e dal pulsante "Pubblica" del backoffice; un job salta finché le sue variables
+non esistono.
 
 Secrets di produzione che hanno solo i Worker (`BETTER_AUTH_SECRET`, `ANALYTICS_SALT`,
 `FCM_SERVICE_ACCOUNT`, `SENTRY_DSN`): se `TF_VAR_<NOME>` è vuota il Worker tiene il suo.
@@ -39,7 +51,8 @@ suoi (`random_password`) e non ha FCM né Sentry.
 
 ## Cosa resta fuori (e dove vive)
 
-- **Codice, binding, vars, cron, observability dei Worker**: `wrangler*.jsonc` nel repo app.
+- **Codice, cron, observability dei Worker**: `wrangler*.jsonc` nel repo app (nomi, binding
+  e vars invece da `deploy.tf`).
   App: `npm run ota:deploy` e i workflow del repo `shaiya-maps-app`.
 - **`updates.shaiyamaps.com`**: dichiarato in `ota-server/wrangler.jsonc` (`custom_domain: true`).
 - **Schema**: Drizzle (`npm run db:migrate`) su ogni progetto Neon; D1 da `src/edge/d1-schema.sql`.
@@ -66,12 +79,12 @@ Lo standby (`shaiya-maps`) è fermo per quota dal 2026-12-09 e non è collegato:
 
 ## Rebuild da zero (o primo giro di staging)
 
-1. Il workflow `deploy.yml` deve essere già sul branch (`dev` o `main`) del repo `shaiya-maps`.
-2. Spacelift: apply dello stack. Crea zona/storage/Neon/secrets GitHub e lancia il
-   workflow, che fa migrazioni, schema D1 e deploy. I custom domain dei Worker falliscono
-   finché quel deploy non ha creato i Worker: atteso.
-3. Dati: restore dei backup (staging: copia di produzione, sotto).
-4. Spacelift: apply di nuovo → custom domain.
+1. Spacelift: apply dello stack. Crea zona/storage/Neon/variables e secrets GitHub e lancia
+   `deploy.yml` (migrazioni, schema D1, deploy); se `deploy.yml` non è ancora su `main`, il
+   deploy parte col prossimo push del branch (`dev` o `main`). I custom domain dei Worker
+   falliscono finché quel deploy non ha creato i Worker: atteso.
+2. Dati: restore dei backup (staging: copia di produzione, sotto).
+3. Spacelift: apply di nuovo → custom domain.
 
 Se la zona viene ricreata, controlla che i nameserver del dominio siano quelli assegnati.
 

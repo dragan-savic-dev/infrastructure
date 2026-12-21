@@ -1,6 +1,25 @@
 locals {
   account_id = "3165766ba4fab384d399fbd8c096f77f"
   zone_id    = "1750cbd93fd68f51294fe17e23ba7fcb"
+
+  # The one place the domain is written: every hostname below derives from it.
+  domain = "shaiyamaps.com"
+
+  # This environment's hostnames and Worker names: the custom domains below,
+  # and what the app is built and deployed with (deploy.tf). The app repo
+  # holds none of them.
+  hosts = {
+    site   = local.domain
+    studio = "studio.${local.domain}"
+    assets = "assets.${local.domain}"
+  }
+  workers = {
+    site       = "shaiya-maps-site"
+    backoffice = "shaiya-maps"
+  }
+  # Hosts that stay out of search engines: the backoffices, and staging (a
+  # copy of production). The zone is this stack's, so staging's are listed here.
+  noindex_hosts = ["studio.${local.domain}", "staging.${local.domain}", "studio.staging.${local.domain}"]
 }
 
 # ---------------------------------------------------------------------------
@@ -18,7 +37,7 @@ resource "cloudflare_zone" "shaiyamaps" {
   account = {
     id = local.account_id
   }
-  name = "shaiyamaps.com"
+  name = local.domain
   type = "full"
 
   lifecycle {
@@ -30,14 +49,14 @@ resource "cloudflare_zone" "shaiyamaps" {
 # quoted by Cloudflare, so it is quoted here too.
 locals {
   dns = {
-    mx_zoho_1 = { id = "65dcf49e18cee2dc94b7f9ead8553f39", type = "MX", name = "shaiyamaps.com", content = "mx.zoho.eu", priority = 10, ttl = 600 }
-    mx_zoho_2 = { id = "6aa0aa01398107f77aafa2a70d0ca190", type = "MX", name = "shaiyamaps.com", content = "mx2.zoho.eu", priority = 20, ttl = 600 }
-    mx_zoho_3 = { id = "28161df6e344c88a2a75ac9b0ecaf725", type = "MX", name = "shaiyamaps.com", content = "mx3.zoho.eu", priority = 50, ttl = 600 }
-    spf       = { id = "5ef4ec5753f8b81ecc0a1eacfd8c478f", type = "TXT", name = "shaiyamaps.com", content = "\"v=spf1 include:zohomail.eu ~all\"", priority = null, ttl = 3600 }
-    google    = { id = "abd60455cf64095ef158e435d1643d31", type = "TXT", name = "shaiyamaps.com", content = "\"google-site-verification=z8Ekr6FimE3DvmUIICIDZU7wo7qSeTbE0-IifKmldtQ\"", priority = null, ttl = 3600 }
-    zoho      = { id = "84bf99e02c22f644e015803e67eb8e76", type = "TXT", name = "shaiyamaps.com", content = "\"zoho-verification=zb63267233.zmverify.zoho.eu\"", priority = null, ttl = 600 }
-    dmarc     = { id = "46d46b23b8356b7912a43ef32d95f805", type = "TXT", name = "_dmarc.shaiyamaps.com", content = "\"v=DMARC1; p=reject;\"", priority = null, ttl = 1 }
-    dkim_zoho = { id = "2fbc4e79f68b8d5d48a1d25f554c0592", type = "TXT", name = "zmail._domainkey.shaiyamaps.com", content = "\"v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCfUoVMwqHjTAfalNYE6GyW3ZqmHRtkHb4CPmUtnexlaDrvmqhlqS+tHCaUvoT5kI8V4PMnDfYZrRqFA1T5nlHGxXW1QPcDRxVT9jmpsNsg1yAduzFkNECBMSHkIViuQ1YOLq0MJllBfuUDWXtYWJom4K9J0olR120+Th63wjYZtQIDAQAB\"", priority = null, ttl = 600 }
+    mx_zoho_1 = { id = "65dcf49e18cee2dc94b7f9ead8553f39", type = "MX", name = local.domain, content = "mx.zoho.eu", priority = 10, ttl = 600 }
+    mx_zoho_2 = { id = "6aa0aa01398107f77aafa2a70d0ca190", type = "MX", name = local.domain, content = "mx2.zoho.eu", priority = 20, ttl = 600 }
+    mx_zoho_3 = { id = "28161df6e344c88a2a75ac9b0ecaf725", type = "MX", name = local.domain, content = "mx3.zoho.eu", priority = 50, ttl = 600 }
+    spf       = { id = "5ef4ec5753f8b81ecc0a1eacfd8c478f", type = "TXT", name = local.domain, content = "\"v=spf1 include:zohomail.eu ~all\"", priority = null, ttl = 3600 }
+    google    = { id = "abd60455cf64095ef158e435d1643d31", type = "TXT", name = local.domain, content = "\"google-site-verification=z8Ekr6FimE3DvmUIICIDZU7wo7qSeTbE0-IifKmldtQ\"", priority = null, ttl = 3600 }
+    zoho      = { id = "84bf99e02c22f644e015803e67eb8e76", type = "TXT", name = local.domain, content = "\"zoho-verification=zb63267233.zmverify.zoho.eu\"", priority = null, ttl = 600 }
+    dmarc     = { id = "46d46b23b8356b7912a43ef32d95f805", type = "TXT", name = "_dmarc.${local.domain}", content = "\"v=DMARC1; p=reject;\"", priority = null, ttl = 1 }
+    dkim_zoho = { id = "2fbc4e79f68b8d5d48a1d25f554c0592", type = "TXT", name = "zmail._domainkey.${local.domain}", content = "\"v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCfUoVMwqHjTAfalNYE6GyW3ZqmHRtkHb4CPmUtnexlaDrvmqhlqS+tHCaUvoT5kI8V4PMnDfYZrRqFA1T5nlHGxXW1QPcDRxVT9jmpsNsg1yAduzFkNECBMSHkIViuQ1YOLq0MJllBfuUDWXtYWJom4K9J0olR120+Th63wjYZtQIDAQAB\"", priority = null, ttl = 600 }
   }
 }
 
@@ -110,7 +129,7 @@ import {
 # per-minute ?m= key): 60 s. Errors are never kept long, so a 404 for a file
 # uploaded a moment later clears within a minute.
 locals {
-  assets_hosts = "{\"assets.shaiyamaps.com\" \"assets.staging.shaiyamaps.com\"}"
+  assets_hosts = "{\"${local.hosts.assets}\" \"assets.staging.${local.domain}\"}"
   error_ttls = [
     { status_code_range = { from = 400, to = 499 }, value = 60 },
     { status_code_range = { from = 500, to = 599 }, value = -1 },
@@ -186,29 +205,29 @@ resource "cloudflare_ruleset" "firewall" {
   rules = [
     {
       ref         = "61498e56e42649aca9bdd7633ea346d8"
-      description = "Block direct/hotlink access to map assets (allow only shaiyamaps.com)"
-      expression  = "(http.host eq \"assets.shaiyamaps.com\") and not (starts_with(http.referer, \"https://shaiyamaps.com/\") or starts_with(http.referer, \"https://www.shaiyamaps.com/\"))"
+      description = "Block direct/hotlink access to map assets (allow only ${local.domain})"
+      expression  = "(http.host eq \"${local.hosts.assets}\") and not (starts_with(http.referer, \"https://${local.domain}/\") or starts_with(http.referer, \"https://www.${local.domain}/\"))"
       action      = "block"
       enabled     = true
     },
     {
       ref         = "ba48b6e9b0cf40e7a3fd46d123cb2f3a"
       description = "Block cloud bots"
-      expression  = "(http.host in {\"shaiyamaps.com\" \"assets.shaiyamaps.com\"} and ip.src.asnum in {16509 14618 396982 8075 31898 14061 63949 20473 16276 24940 45102 37963 132203 45090 136907 55990 55967 38365 396986 62610} and not cf.client.bot and not http.user_agent contains \"Discordbot\" and not http.user_agent contains \"facebookexternalhit\" and not http.user_agent contains \"Facebot\" and not http.user_agent contains \"Twitterbot\" and not http.user_agent contains \"Slackbot\" and not http.user_agent contains \"TelegramBot\" and not http.user_agent contains \"WhatsApp\" and not http.user_agent contains \"LinkedInBot\" and not http.user_agent contains \"Mastodon\" and not http.user_agent contains \"Bluesky\")"
+      expression  = "(http.host in {\"${local.domain}\" \"${local.hosts.assets}\"} and ip.src.asnum in {16509 14618 396982 8075 31898 14061 63949 20473 16276 24940 45102 37963 132203 45090 136907 55990 55967 38365 396986 62610} and not cf.client.bot and not http.user_agent contains \"Discordbot\" and not http.user_agent contains \"facebookexternalhit\" and not http.user_agent contains \"Facebot\" and not http.user_agent contains \"Twitterbot\" and not http.user_agent contains \"Slackbot\" and not http.user_agent contains \"TelegramBot\" and not http.user_agent contains \"WhatsApp\" and not http.user_agent contains \"LinkedInBot\" and not http.user_agent contains \"Mastodon\" and not http.user_agent contains \"Bluesky\")"
       action      = "block"
       enabled     = true
     },
     {
       ref         = "95e638e0e5f5460a83b2b8b7fe56f24b"
       description = "Challenge direct map entries"
-      expression  = "(http.host eq \"shaiyamaps.com\" and starts_with(http.request.uri.path, \"/maps/\") and not http.request.uri.path contains \"opengraph-image\" and not cf.client.bot and not any(http.request.headers[\"sec-fetch-site\"][*] in {\"same-origin\" \"cross-site\"}) and not (ip.src.asnum eq 32934 and (http.user_agent contains \"facebookexternalhit\" or http.user_agent contains \"Facebot\")) and not http.user_agent contains \"Discordbot\" and not http.user_agent contains \"Twitterbot\" and not http.user_agent contains \"Slackbot\" and not http.user_agent contains \"TelegramBot\" and not http.user_agent contains \"WhatsApp\" and not http.user_agent contains \"LinkedInBot\" and not http.user_agent contains \"Mastodon\" and not http.user_agent contains \"Bluesky\")"
+      expression  = "(http.host eq \"${local.domain}\" and starts_with(http.request.uri.path, \"/maps/\") and not http.request.uri.path contains \"opengraph-image\" and not cf.client.bot and not any(http.request.headers[\"sec-fetch-site\"][*] in {\"same-origin\" \"cross-site\"}) and not (ip.src.asnum eq 32934 and (http.user_agent contains \"facebookexternalhit\" or http.user_agent contains \"Facebot\")) and not http.user_agent contains \"Discordbot\" and not http.user_agent contains \"Twitterbot\" and not http.user_agent contains \"Slackbot\" and not http.user_agent contains \"TelegramBot\" and not http.user_agent contains \"WhatsApp\" and not http.user_agent contains \"LinkedInBot\" and not http.user_agent contains \"Mastodon\" and not http.user_agent contains \"Bluesky\")"
       action      = "challenge"
       enabled     = true
     },
     {
       ref         = "9fc43fd7167a4ca0bebf8f71f4199818"
       description = "Protect search index"
-      expression  = "(http.host eq \"shaiyamaps.com\" and http.request.uri.path eq \"/search-index.json\" and not cf.client.bot and not any(http.request.headers[\"sec-fetch-site\"][*] eq \"same-origin\"))"
+      expression  = "(http.host eq \"${local.domain}\" and http.request.uri.path eq \"/search-index.json\" and not cf.client.bot and not any(http.request.headers[\"sec-fetch-site\"][*] eq \"same-origin\"))"
       action      = "block"
       enabled     = true
     },
@@ -258,7 +277,7 @@ resource "cloudflare_r2_custom_domain" "assets" {
   account_id   = local.account_id
   bucket_name  = cloudflare_r2_bucket.storage.name
   jurisdiction = "eu"
-  domain       = "assets.shaiyamaps.com"
+  domain       = local.hosts.assets
   zone_id      = local.zone_id
   enabled      = true
   min_tls      = "1.0"
@@ -274,7 +293,7 @@ resource "cloudflare_r2_bucket_cors" "storage" {
     {
       allowed = {
         methods = ["GET", "HEAD"]
-        origins = ["https://shaiyamaps.com"]
+        origins = ["https://${local.hosts.site}"]
       }
       max_age_seconds = 86400
     },
@@ -317,9 +336,9 @@ resource "cloudflare_d1_database" "buffer" {
 }
 
 # ---------------------------------------------------------------------------
-# Workers: code, bindings, vars and crons live in the app repo
-# (wrangler.jsonc / wrangler.site.jsonc, deployed by its deploy.yml with what
-# deploy.tf gives it, secrets included). Here only their hostnames. A fresh
+# Workers: code and crons live in the app repo (wrangler.jsonc /
+# wrangler.site.jsonc); names, bindings, vars and secrets come from deploy.tf,
+# laid over those files by its deploy.yml. Here their hostnames. A fresh
 # rebuild needs the Workers deployed before these apply (see project README).
 # ---------------------------------------------------------------------------
 
@@ -331,8 +350,8 @@ import {
 resource "cloudflare_workers_custom_domain" "site" {
   account_id = local.account_id
   zone_id    = local.zone_id
-  hostname   = "shaiyamaps.com"
-  service    = "shaiya-maps-site"
+  hostname   = local.hosts.site
+  service    = local.workers.site
 }
 
 import {
@@ -343,8 +362,35 @@ import {
 resource "cloudflare_workers_custom_domain" "studio" {
   account_id = local.account_id
   zone_id    = local.zone_id
-  hostname   = "studio.shaiyamaps.com"
-  service    = "shaiya-maps"
+  hostname   = local.hosts.studio
+  service    = local.workers.backoffice
+}
+
+# X-Robots-Tag on every response of the noindex hosts, Worker and static
+# assets alike (replaces the per-host rules of the app's public/_headers).
+resource "cloudflare_ruleset" "response_headers" {
+  zone_id = local.zone_id
+  name    = "default"
+  kind    = "zone"
+  phase   = "http_response_headers_transform"
+
+  rules = [
+    {
+      ref         = "noindex"
+      description = "Backoffices and staging: noindex"
+      expression  = "http.host in {${join(" ", formatlist("\"%s\"", local.noindex_hosts))}}"
+      action      = "rewrite"
+      action_parameters = {
+        headers = {
+          "X-Robots-Tag" = {
+            operation = "set"
+            value     = "noindex, nofollow"
+          }
+        }
+      }
+      enabled = true
+    },
+  ]
 }
 
 # Cloudflare Email Service (send_email binding EMAIL_SENDER of the backoffice).
@@ -355,7 +401,7 @@ import {
 
 resource "cloudflare_email_sending_subdomain" "shaiyamaps" {
   zone_id = local.zone_id
-  name    = "shaiyamaps.com"
+  name    = local.domain
 }
 
 # ---------------------------------------------------------------------------

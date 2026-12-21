@@ -22,10 +22,11 @@ Piattaforma OpenTofu per progetti personali. Provider: Cloudflare, Neon, GitHub
 - **Niente blocco `backend`** negli ambienti: lo state lo gestisce Spacelift.
 - **Niente GitHub Actions** per l'infra: i run partono da Spacelift via VCS.
 - Secrets solo in Spacelift (Context/stack env), mai nel repo. Niente state R2.
-  GitHub Secrets solo scritti da OpenTofu (secrets di deploy dei repo app,
+  GitHub Secrets e Variables solo scritti da OpenTofu (deploy dei repo app,
   prefisso `STAGING_`/`PRODUCTION_`), mai a mano. Dettagli: `docs/spacelift.md`.
-- **Deploy dei repo app**: OpenTofu crea token e secrets di deploy; il workflow
-  `deploy.yml` del repo app builda e deploya (`deploy.tf` di ogni ambiente).
+- **Deploy dei repo app**: OpenTofu crea token, variables (host, nomi, binding) e secrets; il workflow
+  `deploy.yml` del repo app builda e deploya (`deploy.tf` di ogni ambiente). I repo app
+  non contengono host, nomi Worker o id di risorse: stanno in `main.tf` di ogni ambiente.
 
 ## Convenzioni
 
