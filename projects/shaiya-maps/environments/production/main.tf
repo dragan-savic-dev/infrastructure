@@ -12,10 +12,13 @@ locals {
     site   = local.domain
     studio = "studio.${local.domain}"
     assets = "assets.${local.domain}"
+    # OTA manifests of the app (both channels: /staging, /production).
+    updates = "updates.${local.domain}"
   }
   workers = {
     site       = "shaiya-maps-site"
     backoffice = "shaiya-maps"
+    updates    = "shaiya-maps-updates"
   }
   # Hosts that stay out of search engines: the backoffices, and staging (a
   # copy of production). The zone is this stack's, so staging's are listed here.
@@ -300,8 +303,8 @@ resource "cloudflare_r2_bucket_cors" "storage" {
   ]
 }
 
-# OTA bundles of the app (shaiya-maps-app). Its Worker and its custom domain
-# updates.shaiyamaps.com are deployed by wrangler (ota-server/wrangler.jsonc).
+# OTA bundles of the app (shaiya-maps-app). Its Worker is deployed by wrangler
+# (ota-server/wrangler.jsonc there); its hostname is below (updates).
 import {
   to = cloudflare_r2_bucket.updates
   id = "3165766ba4fab384d399fbd8c096f77f/shaiya-maps-updates/default"
@@ -364,6 +367,20 @@ resource "cloudflare_workers_custom_domain" "studio" {
   zone_id    = local.zone_id
   hostname   = local.hosts.studio
   service    = local.workers.backoffice
+}
+
+# OTA server of the app repo shaiya-maps-app (ota-server/, `npm run ota:deploy`).
+# Its wrangler config declares no route: the hostname lives only here.
+import {
+  to = cloudflare_workers_custom_domain.updates
+  id = "3165766ba4fab384d399fbd8c096f77f/b17b6101d7c9b1cd189fe57df3c2c25affddb610"
+}
+
+resource "cloudflare_workers_custom_domain" "updates" {
+  account_id = local.account_id
+  zone_id    = local.zone_id
+  hostname   = local.hosts.updates
+  service    = local.workers.updates
 }
 
 # X-Robots-Tag on every response of the noindex hosts, Worker and static

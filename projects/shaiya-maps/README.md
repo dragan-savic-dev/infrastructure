@@ -17,7 +17,7 @@ Tre pezzi, un solo progetto:
 | R2 cache / storage EU + custom domain + CORS | ✓ | `-staging`, `assets.staging.shaiyamaps.com` |
 | R2 updates (OTA app) | ✓ | condiviso: l'app ha già il canale `/staging` |
 | D1 buffer impression | ✓ | `database-shaiya-buffer-staging` |
-| Custom domain Worker | `shaiyamaps.com`, `studio.` | `staging.`, `studio.staging.` |
+| Custom domain Worker | `shaiyamaps.com`, `studio.`, `updates.` (OTA app) | `staging.`, `studio.staging.` |
 | Neon | 2 progetti Free (attivo + standby) | progetto `Shaiya Maps Staging` |
 | Deploy (`deploy.tf`): token Cloudflare, variables e secrets GitHub | `PRODUCTION_*` ← `main` | `STAGING_*` ← `staging` |
 | Noindex studio + staging (zone rule `response_headers`) | ✓ (anche gli host staging) | — |
@@ -54,7 +54,6 @@ suoi (`random_password`) e non ha FCM né Sentry.
 - **Codice, cron, observability dei Worker**: `wrangler*.jsonc` nel repo app (nomi, binding
   e vars invece da `deploy.tf`).
   App: `npm run ota:deploy` e i workflow del repo `shaiya-maps-app`.
-- **`updates.shaiyamaps.com`**: dichiarato in `ota-server/wrangler.jsonc` (`custom_domain: true`).
 - **Schema**: Drizzle (`npm run db:migrate`) su ogni progetto Neon; D1 da `src/edge/d1-schema.sql`.
 - **Dati** (righe Neon/D1, file R2): backup, non infrastruttura.
 - **Expo/EAS, Play Console, Firebase (FCM), Zoho Mail, Sentry, Umami**: config già nei repo
