@@ -19,7 +19,7 @@ Tre pezzi, un solo progetto:
 | D1 buffer impression | ✓ | `database-shaiya-buffer-staging` |
 | Custom domain Worker | `shaiyamaps.com`, `studio.` | `staging.`, `studio.staging.` |
 | Neon | 2 progetti Free (attivo + standby) | progetto `Shaiya Maps Staging` |
-| Deploy (`deploy.tf`): token Cloudflare, variables e secrets GitHub | `PRODUCTION_*` ← `main` | `STAGING_*` ← `dev` |
+| Deploy (`deploy.tf`): token Cloudflare, variables e secrets GitHub | `PRODUCTION_*` ← `main` | `STAGING_*` ← `staging` |
 | Noindex studio + staging (zone rule `response_headers`) | ✓ (anche gli host staging) | — |
 
 ## Deploy di sito e backoffice
@@ -41,7 +41,7 @@ environment GitHub: su repo privati serve Pro) tutto quello che serve a
 Se cambia uno di questi valori, l'apply lancia subito il workflow (`terraform_data.deploy`).
 Un 404 lì non è errore: `deploy.yml` non è ancora su `main` (GitHub lo richiede per il
 dispatch), e il push che ce lo porta fa il deploy. Il workflow parte anche a ogni push su
-`dev`/`main` e dal pulsante "Pubblica" del backoffice; un job salta finché le sue variables
+`staging`/`main` e dal pulsante "Pubblica" del backoffice; un job salta finché le sue variables
 non esistono.
 
 Secrets di produzione che hanno solo i Worker (`BETTER_AUTH_SECRET`, `ANALYTICS_SALT`,
@@ -81,7 +81,7 @@ Lo standby (`shaiya-maps`) è fermo per quota dal 2026-12-09 e non è collegato:
 
 1. Spacelift: apply dello stack. Crea zona/storage/Neon/variables e secrets GitHub e lancia
    `deploy.yml` (migrazioni, schema D1, deploy); se `deploy.yml` non è ancora su `main`, il
-   deploy parte col prossimo push del branch (`dev` o `main`). I custom domain dei Worker
+   deploy parte col prossimo push del branch (`staging` o `main`). I custom domain dei Worker
    falliscono finché quel deploy non ha creato i Worker: atteso.
 2. Dati: restore dei backup (staging: copia di produzione, sotto).
 3. Spacelift: apply di nuovo → custom domain.
@@ -91,7 +91,7 @@ Se la zona viene ricreata, controlla che i nameserver del dominio siano quelli a
 ## Staging: copia del DB di produzione
 
 Dopo il primo apply di staging (`--clean` sostituisce le tabelle create dalle migrazioni del
-primo deploy). Poi "Pubblica" o un push su `dev` rifà il sito con i dati.
+primo deploy). Poi "Pubblica" o un push su `staging` rifà il sito con i dati.
 Serve Docker. `PROD_DATABASE_URL` (attivo) è nel `.env` del
 repo `shaiya-maps`; `STAGING_DATABASE_URL` è la connection string **diretta** (senza
 `-pooler`) del progetto `Shaiya Maps Staging` dalla console Neon. Sessioni e token di login

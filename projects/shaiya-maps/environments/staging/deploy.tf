@@ -1,5 +1,6 @@
 # ---------------------------------------------------------------------------
-# Deploy of the app repo dragan-savic-dev/shaiya-maps, branch dev.
+# Deploy of the app repo dragan-savic-dev/shaiya-maps, branch staging
+# (flow: dev, local only -> PR into staging -> PR into main).
 # Its .github/workflows/deploy.yml (job "staging") builds and deploys both
 # staging Workers with the STAGING_* repo variables and secrets written here:
 # hostnames, Worker names, bindings, secrets. The app repo holds none of them,
@@ -17,7 +18,7 @@ variable "GITHUB_PUBLISH_TOKEN" {
 
 locals {
   repo   = "shaiya-maps"
-  branch = "dev"
+  branch = "staging"
 }
 
 data "cloudflare_account_api_token_permission_groups_list" "account" {
@@ -118,7 +119,7 @@ resource "github_actions_secret" "this" {
   value       = each.value
 }
 
-# Runs deploy.yml on dev whenever what it reads changes. GITHUB_TOKEN: the
+# Runs deploy.yml on staging whenever what it reads changes. GITHUB_TOKEN: the
 # github context (Actions write on the app repos).
 resource "terraform_data" "deploy" {
   triggers_replace = [sha256(jsonencode(local.github_secrets)), local.github_variables]
