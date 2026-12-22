@@ -1,62 +1,87 @@
 # infrastructure
 
-Piattaforma IaC con **OpenTofu** per i progetti personali.
-Provider: **Cloudflare**, **Neon**, **GitHub** (Hetzner opzionale in futuro).
+IaC platform with **OpenTofu** for personal projects.
+Providers: **Cloudflare**, **Neon**, **GitHub** (Hetzner optional, later).
 
-Fonte di verita del piano: pagina Notion *"Personal Infrastructure — OpenTofu & Cloudflare/Neon"*.
+Source of truth for the plan: Notion page *"Personal Infrastructure — OpenTofu & Cloudflare/Neon"*.
 
-## Regole non negoziabili
+## Non-negotiable rules
 
-- **Import, mai ricreare** le risorse esistenti.
-- **Nessun apply** se il `plan` propone `destroy` / `replace` / modifiche inattese.
-- **Nessun segreto** nel repo (token, password, `.env`, `.tfvars` con valori reali).
-- Nessun passaggio automatico a piani a pagamento.
+- **Import, never recreate** existing resources.
+- **No apply** if the `plan` proposes `destroy` / `replace` / unexpected changes.
+- **No secrets** in the repo (tokens, passwords, `.env`, `.tfvars` with real values).
+- No automatic switch to paid plans.
 - No AWS/Azure/GCP/Kubernetes/Vault.
 
-## Prerequisiti
+## Prerequisites
 
-- [OpenTofu](https://opentofu.org) >= 1.8
-- Autenticazione via variabili d'ambiente (mai in file versionati):
+- [OpenTofu](https://opentofu.org) >= 1.8 (Spacelift runs 1.13).
+- Provider credentials (`CLOUDFLARE_API_TOKEN`, `NEON_API_KEY`, `GITHUB_TOKEN`,
+  `GITHUB_OWNER`) live only in Spacelift contexts, never in versioned files.
+  Local `fmt` / `validate` need none of them.
 
-```powershell
-$env:CLOUDFLARE_API_TOKEN = "..."   # token Cloudflare con scope minimo
-$env:NEON_API_KEY        = "..."    # API key Neon
-$env:GITHUB_TOKEN        = "..."    # PAT GitHub
-$env:GITHUB_OWNER        = "dragan-savic-dev"
-```
-
-## Struttura
+## Structure
 
 ```txt
 infrastructure/
+  docs/
+    spacelift.md                  # spaces, contexts, stacks, ID discovery, secrets
   projects/
-    shaiyamaps/
-      project.yaml                # ambienti dichiarati per questo progetto
+    <project>/
+      project.yaml                # environments declared for this project
+      README.md                   # inventory, what stays outside OpenTofu (if any)
       environments/
-        production/               # ambiente reale — import delle risorse esistenti
+        <env>/                    # one folder = one Spacelift stack = one state
 ```
 
-La struttura cresce quando servono: moduli, template, altri provider e ambienti
-vengono aggiunti solo con un consumatore reale (niente cartelle vuote).
+Projects: `savic-service` (production) and `shaiya-maps` (staging + production).
+An environment is one flat folder of `.tf` files split by feature, no modules. In
+`shaiya-maps`:
 
-## Stato (state)
+```txt
+environments/production/
+  main.tf        # shared locals: account, zone, domain, hosts, Worker names, noindex hosts
+  zone.tf        # zone and zone settings
+  dns.tf         # manual DNS records, Email Sending
+  rulesets.tf    # cache, tiered cache, firewall, response headers (noindex)
+  storage.tf     # R2 cache/storage, assets domain, CORS, D1 buffer
+  workers.tf     # site and studio custom domains
+  database.tf    # Neon projects, active_database
+  app.tf         # app CI (shaiya-maps-app), OTA bucket and updates custom domain
+  deploy.tf      # deploy of the app repo: token, GitHub variables and secrets
+  providers.tf, versions.tf
+environments/staging/
+  main.tf, storage.tf, workers.tf, database.tf, deploy.tf, providers.tf, versions.tf
+```
 
-State **locale** per il bootstrap iniziale (gitignorato). Il backend remoto cifrato
-con locking **non e ancora scelto** (R2 non e dato per idoneo). Migrare prima di
-qualsiasi apply da CI o uso condiviso. Finche e locale: non perdere il file di state
-(altrimenti serve re-import).
+The structure grows only when needed: modules, templates, other providers and
+environments are added only with a real consumer (no empty folders).
 
-## Workflow per ambiente
+## State
+
+**Spacelift** holds the state and the secrets of every stack: no `backend` block in
+the environments, no state file in the repo or on R2. Details: `docs/spacelift.md`.
+
+## Workflow
+
+Plan and apply run in Spacelift, from the VCS integration:
+
+- a push / PR touching a stack's folder → Spacelift runs `plan`;
+- `apply` only after manual confirmation in the Spacelift UI.
+
+Local checks only (no state, no credentials):
 
 ```powershell
-cd projects/shaiyamaps/environments/production
-tofu init
-tofu plan     # deve mostrare ZERO destroy/replace prima di qualsiasi apply
+tofu fmt -check -recursive
+cd projects/shaiya-maps/environments/production
+tofu init -backend=false -lockfile=readonly
+tofu validate
 ```
 
-Procedura di import (una risorsa alla volta):
+Import procedure (one resource at a time):
 
-1. Raccogli gli ID reali della risorsa.
-2. Scrivi la risorsa HCL + un blocco `import {}` in `main.tf`.
-3. `tofu plan` → verifica nessun destroy/replace.
-4. `tofu apply` **solo dopo approvazione esplicita**.
+1. Collect the real IDs of the resource (`docs/spacelift.md`, "ID discovery").
+2. Write the HCL resource + an `import {}` block in the environment's feature file
+   (e.g. `dns.tf` for a DNS record).
+3. Spacelift `plan` → check there is no destroy/replace.
+4. `apply` **only after explicit approval**.

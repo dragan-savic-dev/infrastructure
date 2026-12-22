@@ -1,41 +1,41 @@
 # Spacelift
 
-Spacelift esegue plan/apply e gestisce **state** e **secrets** per questa
-piattaforma. Free tier: 2 utenti, 1 public worker, OpenTofu supportato.
+Spacelift runs plan/apply and holds the **state** and the **secrets** of this
+platform. Free tier: 2 users, 1 public worker, OpenTofu supported.
 Account: `dragansavic.app.spacelift.io`.
 
-Non c'è `backend` negli ambienti: lo state lo gestisce Spacelift.
-Non c'è workflow GitHub Actions per l'infra: i run li fa Spacelift via integrazione VCS.
+There is no `backend` in the environments: Spacelift holds the state.
+There is no GitHub Actions workflow for the infra: Spacelift runs it via the VCS integration.
 
-## Organizzazione
+## Organization
 
-Uno **space per progetto** (figlio di `root`, eredita). Un context si aggancia da solo
-agli stack che hanno la sua label (`autoattach:<label>` sul context, `<label>` sullo stack).
+One **space per project** (child of `root`, inherits). A context attaches itself
+to the stacks that carry its label (`autoattach:<label>` on the context, `<label>` on the stack).
 
-| Space | Context | Label | Contenuto |
+| Space | Context | Label | Content |
 | --- | --- | --- | --- |
-| `root` | `github` | `autoattach:github` | `GITHUB_TOKEN` (PAT `infrastructure`: Actions, Secrets e Variables RW su `shaiya-maps`, `shaiya-maps-app`), `GITHUB_OWNER` |
-| `savic-service` | `savic-service-cloudflare` | (attaccato allo stack) | `CLOUDFLARE_API_TOKEN` (token `spacelift-savic-service`) |
+| `root` | `github` | `autoattach:github` | `GITHUB_TOKEN` (PAT `infrastructure`: Actions, Secrets and Variables RW on `shaiya-maps`, `shaiya-maps-app`), `GITHUB_OWNER` |
+| `savic-service` | `savic-service-cloudflare` | (attached to the stack) | `CLOUDFLARE_API_TOKEN` (token `spacelift-savic-service`) |
 | `shaiya-maps` | `shaiya-maps-cloudflare` | `autoattach:shaiya-maps` | `CLOUDFLARE_API_TOKEN` (account token `spacelift-shaiya-maps`) |
 | `shaiya-maps` | `shaiya-maps-neon` | `autoattach:shaiya-maps` | `NEON_API_KEY` (org key `spacelift-infrastructure`) |
-| `shaiya-maps` | `shaiya-maps` | `autoattach:shaiya-maps` | `TF_VAR_GITHUB_PUBLISH_TOKEN` (PAT `shaiya-maps-publish`: Actions RW su `shaiya-maps`) |
+| `shaiya-maps` | `shaiya-maps` | `autoattach:shaiya-maps` | `TF_VAR_GITHUB_PUBLISH_TOKEN` (PAT `shaiya-maps-publish`: Actions RW on `shaiya-maps`) |
 
-In `root` solo ciò che è davvero condiviso. Nomi di token e context col nome del progetto.
-Env var sempre MAIUSCOLE, anche dopo `TF_VAR_` (le `variable` sono dichiarate maiuscole).
-Ciò che OpenTofu può generare (token di deploy, chiavi R2, connection string, secrets di
-staging) non va nei context.
+In `root` only what is really shared. Token and context names carry the project name.
+Env vars always UPPERCASE, also after `TF_VAR_` (the `variable`s are declared uppercase).
+What OpenTofu can generate (deploy tokens, R2 keys, connection strings, staging
+secrets) does not go into the contexts.
 
-Solo produzione (non staging): context `shaiya-maps-production` nello space `shaiya-maps`,
-attaccato a mano allo stack `shaiya-maps-production`. CI dell'app (`app.tf`):
-`TF_VAR_EXPO_TOKEN` (token Expo `shaiya-maps-app-ci`), `TF_VAR_OTA_PRIVATE_KEY_BASE64`. Solo
-se serve sostituire un secret di produzione che hanno solo i Worker:
+Production only (not staging): context `shaiya-maps-production` in the `shaiya-maps` space,
+attached by hand to the `shaiya-maps-production` stack. App CI (`app.tf`):
+`TF_VAR_EXPO_TOKEN` (Expo token `shaiya-maps-app-ci`), `TF_VAR_OTA_PRIVATE_KEY_BASE64`. Only
+when a production secret that only the Workers hold has to be replaced:
 `TF_VAR_BETTER_AUTH_SECRET`, `TF_VAR_ANALYTICS_SALT`,
 `TF_VAR_FCM_SERVICE_ACCOUNT`, `TF_VAR_SENTRY_DSN`, `TF_VAR_SENTRY_AUTH_TOKEN`.
 
-## Stack
+## Stacks
 
-Tutti: repo `dragan-savic-dev/infrastructure`, branch `main`, OpenTofu 1.13, apply manuale
-(niente autodeploy), protect from deletion.
+All: repo `dragan-savic-dev/infrastructure`, branch `main`, OpenTofu 1.13, manual apply
+(no autodeploy), protect from deletion.
 
 | Stack | Space | Label | Project root |
 | --- | --- | --- | --- |
@@ -43,21 +43,21 @@ Tutti: repo `dragan-savic-dev/infrastructure`, branch `main`, OpenTofu 1.13, app
 | `shaiya-maps-production` | `shaiya-maps` | `shaiya-maps`, `github` | `projects/shaiya-maps/environments/production` |
 | `shaiya-maps-staging` | `shaiya-maps` | `shaiya-maps`, `github` | `projects/shaiya-maps/environments/staging` |
 
-Token `spacelift-shaiya-maps` (account token, senza scadenza): account intero Workers
+Token `spacelift-shaiya-maps` (account token, no expiry): whole account Workers
 Scripts, Workers R2 Storage, D1, Account API Tokens, Email Sending (Edit), Account Settings
-(Read); zona `shaiyamaps.com` Zone, DNS, Zone Settings, Zone WAF, Cache Settings, SSL,
-Workers Routes (Edit). Account API Tokens serve a creare i token di deploy per ambiente.
-Un permesso mancante esce come errore 403 nel plan.
+(Read); zone `shaiyamaps.com` Zone, DNS, Zone Settings, Zone WAF, Cache Settings, SSL,
+Workers Routes (Edit). Account API Tokens is needed to create the per-environment deploy tokens.
+A missing permission shows up as a 403 error in the plan.
 
-## Flusso
+## Flow
 
-- Push / PR che tocca la cartella dello stack → Spacelift fa `plan`.
-- `apply` solo dopo conferma manuale nella UI (o via policy).
+- Push / PR touching the stack's folder → Spacelift runs `plan`.
+- `apply` only after manual confirmation in the UI (or via policy).
 
-## Discovery degli ID (DNS + custom domains)
+## ID discovery (DNS + custom domains)
 
-Serve a scrivere gli `import {}`. Da eseguire come **task** sullo stack
-(usa il token del context, non va committato nulla):
+Needed to write the `import {}` blocks. Run it as a **task** on the stack
+(it uses the context's token, nothing gets committed):
 
 ```sh
 curl -s "https://api.cloudflare.com/client/v4/zones/0d5fd37d001cad3d7c3bb64a94b80f65/dns_records?per_page=100" \
@@ -67,11 +67,11 @@ curl -s "https://api.cloudflare.com/client/v4/accounts/3165766ba4fab384d399fbd8c
   -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" | jq '.result[] | select(.service=="savic-service") | {id,hostname,zone_name}'
 ```
 
-Gli ID (non segreti) finiscono poi negli `import {}` dei file HCL.
+The IDs (not secret) then go into the `import {}` blocks of the HCL files.
 
 ## Secrets
 
-Vivono in Spacelift (context o env var dello stack), mai nel repo. Niente bucket/token R2
-per lo state. GitHub riceve secrets e variables solo da OpenTofu (di repo, `STAGING_*` /
-`PRODUCTION_*` dei repo app, per il deploy): mai scritti a mano in GitHub. Niente
-environment GitHub: su repo privati richiedono GitHub Pro.
+They live in Spacelift (context or stack env var), never in the repo. No R2 bucket/token
+for the state. GitHub gets secrets and variables only from OpenTofu (repo-level,
+`STAGING_*` / `PRODUCTION_*` of the app repos, for the deploy): never written by hand in
+GitHub. No GitHub environments: on private repos they need GitHub Pro.
