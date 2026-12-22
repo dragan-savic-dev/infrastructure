@@ -1,7 +1,12 @@
 # ---------------------------------------------------------------------------
-# Zone. New: the domain is registered at Aruba, whose name servers have to be
-# replaced by hand with the ones in the output below.
+# Zone. Added by hand in the dashboard, so it is imported. The domain is
+# registered at Aruba and already uses the Cloudflare name servers.
 # ---------------------------------------------------------------------------
+
+import {
+  to = cloudflare_zone.ryudoku
+  id = "3bb83318d45da3e8d2f5a26e5f783721"
+}
 
 resource "cloudflare_zone" "ryudoku" {
   account = {
@@ -19,9 +24,4 @@ resource "cloudflare_zone_setting" "always_use_https" {
   zone_id    = cloudflare_zone.ryudoku.id
   setting_id = "always_use_https"
   value      = "on"
-}
-
-output "name_servers" {
-  description = "To set at Aruba in place of its own."
-  value       = cloudflare_zone.ryudoku.name_servers
 }
