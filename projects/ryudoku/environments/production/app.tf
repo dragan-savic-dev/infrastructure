@@ -1,11 +1,11 @@
 # ---------------------------------------------------------------------------
-# CI of the app repo dragan-savic-dev/ryudoku-app: staging.yml (PR into main: dev
-# client build, EAS preview, staging OTA), production.yml (push on main: store
-# build, production OTA) and website.yml (site and OTA server Workers). One token
-# and one set of repo secrets/variables, written here, never by hand.
+# CI of the app repo dragan-savic-dev/ryudoku-app: production.yml (push on main:
+# store build, production OTA) and website.yml (site and OTA server Workers). Repo
+# secrets and variables, written here, never by hand. staging.yml uses EXPO_TOKEN,
+# OTA_PRIVATE_KEY and CLOUDFLARE_ACCOUNT_ID too; the rest it needs is in the staging stack.
 # ---------------------------------------------------------------------------
 
-# OTA bundles of the app, both channels, behind updates. (workers.tf).
+# OTA bundles of the store builds, behind updates. (workers.tf).
 resource "cloudflare_r2_bucket" "updates" {
   account_id = local.account_id
   name       = "ryudoku-updates"

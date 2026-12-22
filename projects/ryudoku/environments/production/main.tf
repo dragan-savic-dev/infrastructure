@@ -7,7 +7,7 @@ locals {
   hosts = {
     site = local.domain
     www  = "www.${local.domain}"
-    # OTA manifests of the app (both channels: /staging, /production).
+    # OTA manifests of the store builds. Staging has its own (staging/main.tf).
     updates = "updates.${local.domain}"
   }
   # Deployed by the app repo (website/wrangler.jsonc, ota-server/wrangler.jsonc).

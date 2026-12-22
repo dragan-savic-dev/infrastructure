@@ -34,7 +34,7 @@ infrastructure/
         <env>/                    # one folder = one Spacelift stack = one state
 ```
 
-Projects: `ryudoku` (production), `savic-service` (production) and `shaiya-maps` (staging + production).
+Projects: `ryudoku` (staging + production), `savic-service` (production) and `shaiya-maps` (staging + production).
 An environment is one flat folder of `.tf` files split by feature, no modules. In
 `shaiya-maps`:
 

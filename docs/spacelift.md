@@ -41,6 +41,7 @@ All: repo `dragan-savic-dev/infrastructure`, branch `main`, OpenTofu 1.13, manua
 | Stack | Space | Label | Project root |
 | --- | --- | --- | --- |
 | `ryudoku-production` | `ryudoku` | `ryudoku`, `github` | `projects/ryudoku/environments/production` |
+| `ryudoku-staging` | `ryudoku` | `ryudoku`, `github` | `projects/ryudoku/environments/staging` |
 | `savic-service-production` | `savic-service` | `savic-service` | `projects/savic-service/environments/production` |
 | `shaiya-maps-production` | `shaiya-maps` | `shaiya-maps`, `github` | `projects/shaiya-maps/environments/production` |
 | `shaiya-maps-staging` | `shaiya-maps` | `shaiya-maps`, `github` | `projects/shaiya-maps/environments/staging` |
