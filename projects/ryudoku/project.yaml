@@ -1,0 +1,10 @@
+project: ryudoku
+
+environments:
+  production:
+    enabled: true
+    type: remote
+
+providers:
+  - cloudflare
+  - github
