@@ -2,11 +2,41 @@
 # CI of the app repo dragan-savic-dev/shaiya-maps-app: staging.yml (PR into
 # main: dev client build, EAS preview, staging OTA) and production.yml (push
 # on main: store build, production OTA). Both channels publish to the same R2
-# bucket behind updates. (main.tf), so it belongs to this stack: one token and
+# bucket behind updates. (below), so it belongs to this stack: one token and
 # one set of repo secrets/variables, written here, never by hand.
 # What is baked into the native binary at the EAS build (App Links host,
 # ota.json URLs) is evaluated on Expo's servers: not from here.
 # ---------------------------------------------------------------------------
+
+# OTA bundles of the app (shaiya-maps-app). Its Worker is deployed by wrangler
+# (ota-server/wrangler.jsonc there); its hostname is below (updates).
+import {
+  to = cloudflare_r2_bucket.updates
+  id = "3165766ba4fab384d399fbd8c096f77f/shaiya-maps-updates/default"
+}
+
+resource "cloudflare_r2_bucket" "updates" {
+  account_id = local.account_id
+  name       = "shaiya-maps-updates"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+# OTA server of the app repo shaiya-maps-app (ota-server/, `npm run ota:deploy`).
+# Its wrangler config declares no route: the hostname lives only here.
+import {
+  to = cloudflare_workers_custom_domain.updates
+  id = "3165766ba4fab384d399fbd8c096f77f/b17b6101d7c9b1cd189fe57df3c2c25affddb610"
+}
+
+resource "cloudflare_workers_custom_domain" "updates" {
+  account_id = local.account_id
+  zone_id    = local.zone_id
+  hostname   = local.hosts.updates
+  service    = local.workers.updates
+}
 
 # Values only their owner has. Empty = the repo keeps the secret it already has.
 variable "EXPO_TOKEN" {
