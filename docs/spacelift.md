@@ -14,7 +14,8 @@ to the stacks that carry its label (`autoattach:<label>` on the context, `<label
 
 | Space | Context | Label | Content |
 | --- | --- | --- | --- |
-| `root` | `github` | `autoattach:github` | `GITHUB_TOKEN` (PAT `infrastructure`: Actions, Secrets and Variables RW on `shaiya-maps`, `shaiya-maps-app`), `GITHUB_OWNER` |
+| `root` | `github` | `autoattach:github` | `GITHUB_TOKEN` (PAT `infrastructure`: Actions, Secrets and Variables RW on `shaiya-maps`, `shaiya-maps-app`, `ryudoku-app`), `GITHUB_OWNER` |
+| `ryudoku` | `ryudoku` | `autoattach:ryudoku` | `CLOUDFLARE_API_TOKEN` (account token `spacelift-ryudoku`), `TF_VAR_EXPO_TOKEN` (Expo token `ryudoku-app-ci`), `TF_VAR_OTA_PRIVATE_KEY_BASE64` |
 | `savic-service` | `savic-service-cloudflare` | (attached to the stack) | `CLOUDFLARE_API_TOKEN` (token `spacelift-savic-service`) |
 | `shaiya-maps` | `shaiya-maps-cloudflare` | `autoattach:shaiya-maps` | `CLOUDFLARE_API_TOKEN` (account token `spacelift-shaiya-maps`) |
 | `shaiya-maps` | `shaiya-maps-neon` | `autoattach:shaiya-maps` | `NEON_API_KEY` (org key `spacelift-infrastructure`) |
@@ -39,9 +40,15 @@ All: repo `dragan-savic-dev/infrastructure`, branch `main`, OpenTofu 1.13, manua
 
 | Stack | Space | Label | Project root |
 | --- | --- | --- | --- |
+| `ryudoku-production` | `ryudoku` | `ryudoku`, `github` | `projects/ryudoku/environments/production` |
+| `ryudoku-staging` | `ryudoku` | `ryudoku`, `github` | `projects/ryudoku/environments/staging` |
 | `savic-service-production` | `savic-service` | `savic-service` | `projects/savic-service/environments/production` |
 | `shaiya-maps-production` | `shaiya-maps` | `shaiya-maps`, `github` | `projects/shaiya-maps/environments/production` |
 | `shaiya-maps-staging` | `shaiya-maps` | `shaiya-maps`, `github` | `projects/shaiya-maps/environments/staging` |
+
+Token `spacelift-ryudoku` (account token, no expiry): whole account Workers Scripts, Workers
+R2 Storage, Account API Tokens (Edit), Account Settings (Read); all zones Zone, DNS, Zone
+Settings, SSL, Workers Routes (Edit). All zones because it creates its own.
 
 Token `spacelift-shaiya-maps` (account token, no expiry): whole account Workers
 Scripts, Workers R2 Storage, D1, Account API Tokens, Email Sending (Edit), Account Settings

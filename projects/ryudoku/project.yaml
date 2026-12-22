@@ -1,0 +1,13 @@
+project: ryudoku
+
+environments:
+  staging:
+    enabled: true
+    type: remote
+  production:
+    enabled: true
+    type: remote
+
+providers:
+  - cloudflare
+  - github
