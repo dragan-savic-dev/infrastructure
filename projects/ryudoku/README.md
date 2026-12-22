@@ -25,12 +25,14 @@ All of it fits the free plans (Workers Free, R2 up to 10 GB, Analytics).
 The order matters: a hostname needs its Worker, and a Worker needs its bucket and token.
 
 1. Spacelift: space, contexts and the two stacks (`docs/spacelift.md`).
-2. Confirm the first apply of `production`: zone, bucket, token, GitHub variables and secrets.
-3. Aruba: replace the name servers with the output `name_servers`.
+2. Cloudflare: add the zone by hand, and set its name servers at Aruba (done on 2026-12-22).
+3. Confirm the first apply of `production`: it imports the zone and creates the bucket, the
+   token, the GitHub variables and secrets.
 4. Confirm the first apply of `staging`: bucket, token, GitHub variable and secret.
 5. App repo: open the pull request `dev` into `main`. `staging.yml` deploys the staging Worker
    and publishes the first staging update.
 6. Set `workers_deployed = true` in `staging/main.tf`, push, confirm the apply.
 7. App repo: merge the pull request. `website.yml` deploys the site and the production Worker.
-8. Set `workers_deployed = true` in `production/main.tf`, push, confirm the apply: the site is live.
+8. Cloudflare: delete the DNS record `www` (CNAME copied from Aruba), which blocks the hostname
+   of the Worker. Set `workers_deployed = true` in `production/main.tf`, push, confirm the apply: the site is live.
 9. After the first AAB is uploaded by hand to the Play Console: `PLAY_AUTO_SUBMIT = "true"`.
