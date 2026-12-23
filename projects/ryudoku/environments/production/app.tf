@@ -1,6 +1,6 @@
 # ---------------------------------------------------------------------------
 # CI of the app repo dragan-savic-dev/ryudoku-app: production.yml (push on main:
-# store build, production OTA) and website.yml (site and OTA server Workers). Repo
+# store build, production OTA) and ota-server.yml (OTA server Worker). Repo
 # secrets and variables, written here, never by hand. staging.yml uses EXPO_TOKEN,
 # OTA_PRIVATE_KEY and CLOUDFLARE_ACCOUNT_ID too; the rest it needs is in the staging stack.
 # ---------------------------------------------------------------------------
@@ -40,8 +40,8 @@ locals {
   permission = { for g in data.cloudflare_account_api_token_permission_groups_list.account.result : g.name => g.id... }
 }
 
-# Token of the app CI: OTA bundles to R2 (scripts/publish-ota.mjs) and deploy of the
-# two Workers.
+# Token of the app CI and of the site CI: OTA bundles to R2 (scripts/publish-ota.mjs)
+# and deploy of the two Workers.
 # ponytail: account-wide, not per bucket/Worker; scope it if someone else publishes.
 resource "cloudflare_account_token" "app_ci" {
   account_id = local.account_id
@@ -57,9 +57,9 @@ locals {
   app_variables = {
     CLOUDFLARE_ACCOUNT_ID = local.account_id
     OTA_BUCKET            = cloudflare_r2_bucket.updates.name
-    # production.yml: store builds go to the Play internal track by themselves. "true"
-    # only after the first AAB is uploaded by hand and EAS has the service account.
-    PLAY_AUTO_SUBMIT = "false"
+    # production.yml: store builds go to the Play internal track by themselves. EAS has
+    # the Google service account, and the first build (1.1.0) is on Play since 2026-12-23.
+    PLAY_AUTO_SUBMIT = "true"
   }
   app_secrets = merge(
     { CLOUDFLARE_API_TOKEN = cloudflare_account_token.app_ci.value },
@@ -80,4 +80,18 @@ resource "github_actions_secret" "app" {
   repository  = local.app_repo
   secret_name = each.key
   value       = each.value
+}
+
+# CI of the site repo dragan-savic-dev/ryudoku: deploy.yml (push on main) deploys the
+# Worker ryudoku-site. Nothing else goes there: no Expo token, no OTA key.
+resource "github_actions_variable" "site_account" {
+  repository    = local.site_repo
+  variable_name = "CLOUDFLARE_ACCOUNT_ID"
+  value         = local.account_id
+}
+
+resource "github_actions_secret" "site_token" {
+  repository  = local.site_repo
+  secret_name = "CLOUDFLARE_API_TOKEN"
+  value       = cloudflare_account_token.app_ci.value
 }

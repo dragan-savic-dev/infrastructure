@@ -14,7 +14,7 @@ to the stacks that carry its label (`autoattach:<label>` on the context, `<label
 
 | Space | Context | Label | Content |
 | --- | --- | --- | --- |
-| `root` | `github` | `autoattach:github` | `GITHUB_TOKEN` (PAT `infrastructure`: Actions, Secrets and Variables RW on `shaiya-maps`, `shaiya-maps-app`, `ryudoku-app`), `GITHUB_OWNER` |
+| `root` | `github` | `autoattach:github` | `GITHUB_TOKEN` (PAT `infrastructure`: Actions, Secrets and Variables RW on `shaiya-maps`, `shaiya-maps-app`, `ryudoku-app`, `ryudoku`), `GITHUB_OWNER` |
 | `ryudoku` | `ryudoku` | `autoattach:ryudoku` | `CLOUDFLARE_API_TOKEN` (account token `spacelift-ryudoku`), `TF_VAR_EXPO_TOKEN` (Expo token `ryudoku-app-ci`), `TF_VAR_OTA_PRIVATE_KEY_BASE64` |
 | `savic-service` | `savic-service-cloudflare` | (attached to the stack) | `CLOUDFLARE_API_TOKEN` (token `spacelift-savic-service`) |
 | `shaiya-maps` | `shaiya-maps-cloudflare` | `autoattach:shaiya-maps` | `CLOUDFLARE_API_TOKEN` (account token `spacelift-shaiya-maps`) |
