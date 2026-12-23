@@ -24,5 +24,5 @@ locals {
   # The hostname needs the zone (production stack) and the Worker, and the Worker
   # needs the token and the bucket of this stack. First apply with false, then let
   # staging.yml of the app repo run, then set true and apply again (README of the project).
-  workers_deployed = false
+  workers_deployed = true
 }

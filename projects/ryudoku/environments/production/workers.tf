@@ -1,6 +1,6 @@
 # ---------------------------------------------------------------------------
-# Hostnames of the Workers. Their code and bindings live in the app repo, whose
-# wrangler files declare no route: the hostnames live only here.
+# Hostnames of the Workers. Their code and bindings live in the app repo and in
+# the site repo, whose wrangler files declare no route: the hostnames live only here.
 # ---------------------------------------------------------------------------
 
 resource "cloudflare_workers_custom_domain" "this" {

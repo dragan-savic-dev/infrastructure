@@ -1,7 +1,7 @@
 # ryudoku
 
-The game Ryudoku: app repo `dragan-savic-dev/ryudoku-app` (React Native), its site and its
-self-hosted OTA updates.
+The game Ryudoku: app repo `dragan-savic-dev/ryudoku-app` (React Native) with its self-hosted
+OTA updates, and site repo `dragan-savic-dev/ryudoku` (Next.js).
 
 | | `staging` | `production` |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ self-hosted OTA updates.
 that are the same for both: `EXPO_TOKEN`, `OTA_PRIVATE_KEY`, `CLOUDFLARE_ACCOUNT_ID`.
 `staging` writes only `STAGING_CLOUDFLARE_API_TOKEN` and `STAGING_OTA_BUCKET`.
 
-Outside OpenTofu: the code of the Workers (app repo: `website/`, `ota-server/`), Firebase,
+Outside OpenTofu: the code of the Workers (site repo, and `ota-server/` in the app repo), Firebase,
 Play Console, EAS, the name servers at Aruba.
 
 All of it fits the free plans (Workers Free, R2 up to 10 GB, Analytics).
@@ -32,7 +32,8 @@ The order matters: a hostname needs its Worker, and a Worker needs its bucket an
 5. App repo: open the pull request `dev` into `main`. `staging.yml` deploys the staging Worker
    and publishes the first staging update.
 6. Set `workers_deployed = true` in `staging/main.tf`, push, confirm the apply.
-7. App repo: merge the pull request. `website.yml` deploys the site and the production Worker.
+7. App repo: merge the pull request. `ota-server.yml` deploys the production Worker. Site repo:
+   push `main`, `deploy.yml` deploys the site.
 8. Cloudflare: delete the DNS record `www` (CNAME copied from Aruba), which blocks the hostname
    of the Worker. Set `workers_deployed = true` in `production/main.tf`, push, confirm the apply: the site is live.
-9. After the first AAB is uploaded by hand to the Play Console: `PLAY_AUTO_SUBMIT = "true"`.
+9. Send the first store build with `eas submit` (done on 2026-12-23), then `PLAY_AUTO_SUBMIT = "true"`.
