@@ -66,6 +66,7 @@ changes (its `cert.pem` is in every installed app). What ends up in the binary
 
 - **Worker code, crons, observability**: `wrangler*.jsonc` in the app repo (names, bindings
   and vars come from `deploy.tf` instead).
+  Staging has no crons: `staging/deploy.tf` turns them off.
   App: `npm run ota:deploy` (OTA Worker; its custom domain is in `production/app.tf`).
 - **Schema**: Drizzle (`npm run db:migrate`) on each Neon project; D1 from `src/edge/d1-schema.sql`.
 - **Data** (Neon/D1 rows, R2 files): backups, not infrastructure.

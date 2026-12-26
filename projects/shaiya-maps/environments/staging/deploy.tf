@@ -104,7 +104,9 @@ locals {
       d1_databases = [
         { binding = "HITS_DB", database_name = cloudflare_d1_database.buffer.name, database_id = cloudflare_d1_database.buffer.uuid },
       ]
-      # The hourly drain updates the votes in data/sponsors.json.
+      # No crons on staging: the free plan has five for the whole account. So the views
+      # and clicks of the sponsors stay in the D1 buffer.
+      triggers = { crons = [] }
       r2_buckets = [
         { binding = "STORAGE", bucket_name = cloudflare_r2_bucket.storage.name, jurisdiction = "eu" },
       ]
