@@ -31,5 +31,5 @@ locals {
   # staging.yml of the app repo run, then set true and apply again (README of the project).
   workers_deployed = true
   # The same for the backend: true once its deploy.yml has run on a pull request.
-  api_deployed = false
+  api_deployed = true
 }
