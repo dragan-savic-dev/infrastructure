@@ -11,7 +11,8 @@ OTA updates, and site repo `dragan-savic-dev/ryudoku` (Next.js).
 | Published by | `staging.yml`: pull request into `main` | `production.yml`: push on `main` |
 | Site | none | `ryudoku.com`, `www.ryudoku.com` (Worker `ryudoku-site`) |
 
-`production` owns the zone `ryudoku.com` (registered at Aruba) and the values of the app repo
+`production` owns the zone `ryudoku.com` (registered at Aruba), the DNS records of the mail (`dns.tf`: Zoho Mail, free
+plan, EU, `info@` and `privacy@`) and the values of the app repo
 that are the same for both: `EXPO_TOKEN`, `OTA_PRIVATE_KEY`, `CLOUDFLARE_ACCOUNT_ID`.
 `staging` writes only `STAGING_CLOUDFLARE_API_TOKEN` and `STAGING_OTA_BUCKET`.
 
