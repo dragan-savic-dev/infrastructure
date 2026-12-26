@@ -27,5 +27,5 @@ locals {
   # apply again (README of the project).
   workers_deployed = true
   # The same for the backend: true once its deploy.yml has run on main.
-  api_deployed = false
+  api_deployed = true
 }
