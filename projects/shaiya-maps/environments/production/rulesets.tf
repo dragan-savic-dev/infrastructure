@@ -127,6 +127,34 @@ resource "cloudflare_ruleset" "firewall" {
   ]
 }
 
+# The one rate limiting rule of the free plan: by address, 10 seconds, and only
+# the path in the expression, so it covers every host of the zone. A burst here
+# would use up the daily requests and D1 rows of the whole account (Ryudoku and
+# the other sites too) and the R2 reads, the only ones that can cost money.
+# A visit counts about 45 of these for the home page, 10 for a map.
+resource "cloudflare_ruleset" "rate_limit" {
+  zone_id = local.zone_id
+  name    = "default"
+  kind    = "zone"
+  phase   = "http_ratelimit"
+
+  rules = [
+    {
+      ref         = "burst_per_address"
+      description = "Block an address for 10 s after 100 requests in 10 s"
+      expression  = "not starts_with(http.request.uri.path, \"/_next/\") and not cf.bot_management.verified_bot"
+      action      = "block"
+      enabled     = true
+      ratelimit = {
+        characteristics     = ["cf.colo.id", "ip.src"]
+        period              = 10
+        requests_per_period = 100
+        mitigation_timeout  = 10
+      }
+    },
+  ]
+}
+
 # X-Robots-Tag on every response of the noindex hosts, Worker and static
 # assets alike (replaces the per-host rules of the app's public/_headers).
 resource "cloudflare_ruleset" "response_headers" {
